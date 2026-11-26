@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#12402A">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%2312402A%27/%3E%3Cpath d=%27M16 5l3.2 6.9 7.5.9-5.6 5.1 1.5 7.4L16 21.6l-6.6 3.7 1.5-7.4-5.6-5.1 7.5-.9z%27 fill=%27%23E9B949%27/%3E%3C/svg%3E">
+<title>Scavenger Horse Hunt</title>
+<style>
+@font-face{font-family:"Alfa Slab One";src:url("fonts/alfa-slab-one-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Inter";src:url("fonts/inter-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Inter";src:url("fonts/inter-latin-500-normal.woff2") format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Inter";src:url("fonts/inter-latin-600-normal.woff2") format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Inter";src:url("fonts/inter-latin-700-normal.woff2") format("woff2");font-weight:700;font-display:swap}
+:root{--green:#12402A;--red:#A81C2E;--darkred:#8F1626;--gold:#E9B949;--tint:#DCEBE0;--muted:#3F5F4C;--slab:"Alfa Slab One",Rockwell,Georgia,serif}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--green);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.45}
+#app{max-width:480px;margin:0 auto}
+.screen{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:#fff}
+.pad{flex:1;display:flex;flex-direction:column;gap:18px;padding:20px 24px calc(24px + env(safe-area-inset-bottom))}
+.grow{flex:1}
+h1,h2,p{margin:0}
+h1:focus{outline:none}
+.slab{font-family:var(--slab);font-weight:400}
+.band{background:var(--green);color:#fff;text-align:center;padding:28px 24px 24px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.band h1{font-family:var(--slab);font-weight:400;font-size:34px;line-height:1.1}
+.trio{display:flex;align-items:center;justify-content:center}
+.trio img{object-fit:cover;border:4px solid var(--gold);background:var(--tint)}
+.trio img:nth-child(1){width:104px;height:104px;border-radius:18px;transform:rotate(-7deg);margin-right:-14px}
+.trio img:nth-child(2){width:128px;height:128px;border-radius:20px;position:relative;z-index:1}
+.trio img:nth-child(3){width:104px;height:104px;border-radius:18px;transform:rotate(7deg);margin-left:-14px}
+.trio.small img:nth-child(1),.trio.small img:nth-child(3){width:72px;height:72px;border-radius:14px}
+.trio.small img:nth-child(2){width:88px;height:88px;border-radius:16px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;padding:10px 16px;border:0;border-radius:12px;background:var(--red);color:#fff;font:700 18px Inter,system-ui,sans-serif;cursor:pointer;text-align:center}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.gold{background:var(--gold);color:var(--green)}
+.btn.white{background:#fff;color:var(--green)}
+.btn.outline{background:#fff;color:var(--green);border:2px solid var(--green);min-height:52px;font-size:16px}
+.textbtn{display:flex;align-items:center;justify-content:center;min-height:44px;width:100%;padding:0 8px;border:0;background:none;color:var(--darkred);font:600 15px Inter,system-ui,sans-serif;text-decoration:underline;cursor:pointer}
+.on-dark .textbtn{color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:14px;font-weight:600}
+.field input{height:52px;border:2px solid var(--green);border-radius:10px;padding:0 14px;font:500 17px Inter,system-ui,sans-serif;color:var(--green);background:#fff;width:100%}
+.note{font-size:14px;color:var(--muted);text-align:center}
+.error{font-size:15px;font-weight:600;color:var(--darkred)}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.topbar .brand{font-family:var(--slab);font-size:15px}
+.topbar .time{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.progress{display:flex;flex-direction:column;gap:10px}
+.progress span{font-size:14px;font-weight:600}
+.dots{display:grid;grid-template-columns:repeat(14,1fr);gap:5px}
+.dots i{height:10px;border-radius:5px;background:var(--tint)}
+.dots i.on{background:var(--red)}
+.target{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.photo{display:block;width:100%;max-width:min(320px,38vh);aspect-ratio:1/1;padding:0;border:5px solid var(--gold);border-radius:22px;overflow:hidden;background:var(--tint);cursor:zoom-in}
+.photo img{display:block;width:100%;height:100%;object-fit:cover}
+.kicker{font-size:15px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--darkred)}
+.name{font-family:var(--slab);font-weight:400;font-size:clamp(38px,13vw,52px);line-height:1}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
+.s-green{background:var(--green);color:#fff}
+.s-red{background:var(--red);color:#fff}
+.s-green .kicker,.s-red .kicker{color:inherit}
+.s-green .kicker.gold{color:var(--gold)}
+.badge{width:112px;height:112px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fff}
+.s-green .badge{background:var(--gold)}
+.big{font-family:var(--slab);font-weight:400;font-size:46px;line-height:1.02}
+.lead{font-size:18px;max-width:320px}
+.card{width:100%;border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:6px;text-align:center}
+.card.goldline{border:2px solid var(--gold)}
+.card.white{background:#fff;color:var(--green);flex-direction:row;align-items:center;gap:14px;text-align:left}
+.card.white img{width:84px;height:84px;border-radius:14px;object-fit:cover;border:3px solid var(--gold);flex:none;background:var(--tint)}
+.card .cname{font-family:var(--slab);font-size:30px;line-height:1.1}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+.steps li{display:flex;gap:14px;align-items:flex-start}
+.steps b.num{flex:none;width:34px;height:34px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:center;font-family:var(--slab);font-weight:400;font-size:16px}
+.steps span{padding-top:5px;line-height:1.4}
+.know{background:var(--tint);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.know h2{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.know ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:15px;line-height:1.4}
+.result{border:2px solid var(--green);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.result .lbl{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.result .who{font-size:22px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.result hr{width:100%;height:2px;border:0;margin:0;background:var(--tint)}
+.result .row{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.result .clock{font-family:var(--slab);font-size:44px;line-height:1;font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chips span{padding:6px 11px;border-radius:999px;background:var(--tint);font-size:13px;font-weight:500}
+.practice{border:2px dashed var(--muted);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;background:#fff;color:var(--green)}
+.practice strong{font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.practice .rowbtns{display:flex;gap:8px;flex-wrap:wrap}
+.practice .rowbtns button{flex:1 1 120px;min-height:44px;border:2px solid var(--green);border-radius:10px;background:#fff;color:var(--green);font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+.ribbon{background:var(--gold);color:var(--green);font-size:13px;font-weight:700;text-align:center;padding:6px 12px}
+.overlay{position:fixed;inset:0;z-index:20;background:#0b1f15;color:#fff;display:flex;flex-direction:column}
+.overlay .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px}
+.overlay .bar strong{font-family:var(--slab);font-weight:400;font-size:18px}
+.overlay .close{min-height:44px;padding:0 16px;border:2px solid #fff;border-radius:10px;background:transparent;color:#fff;font:600 15px Inter,system-ui,sans-serif;cursor:pointer}
+.overlay .stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.overlay video{width:100%;height:100%;object-fit:cover}
+.overlay .frame{position:absolute;width:min(68vw,300px);aspect-ratio:1/1;border:4px solid var(--gold);border-radius:22px;box-shadow:0 0 0 2000px rgba(0,0,0,.35);pointer-events:none}
+.overlay .msg{padding:16px 20px calc(20px + env(safe-area-inset-bottom));text-align:center;font-size:16px;min-height:76px}
+.overlay .zoom{max-width:100%;max-height:100%;object-fit:contain}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="app"><noscript><p style="padding:24px">The Horse Hunt needs JavaScript turned on in your browser.</p></noscript></div>
+<div id="layer"></div>
+<script src="config.js"></script>
+<script>
+(function () {
+  "use strict";
+  var CFG = window.HUNT_CONFIG || {};
+  var H = CFG.horses || [];
+  var N = H.length;
+  var params = new URLSearchParams(location.search);
+  var PRACTICE = params.has("practice") ? params.get("practice") !== "0" : !!CFG.practiceDefault;
+  var KEY = PRACTICE ? "horsehunt.practice.v1" : "horsehunt.v1";
+  var app = document.getElementById("app");
+  var layer = document.getElementById("layer");
+  var mem = null;
+  var S = null;          // saved player state
+  var view = "signup";   // current screen
+  var vdata = {};        // data for the current screen
+  var db = null;         // Supabase client, when configured
+  var syncing = false;
+
+  /* ---------- storage ---------- */
+  function load() {
+    try { var raw = localStorage.getItem(KEY); return raw ? JSON.parse(raw) : mem; } catch (e) { return mem; }
+  }
+  function save() {
+    mem = S;
+    try { if (S) localStorage.setItem(KEY, JSON.stringify(S)); else localStorage.removeItem(KEY); } catch (e) { /* private mode: keep in memory */ }
+  }
+
+  /* ---------- helpers ---------- */
+  function esc(t) {
+    return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function fmt(ms) {
+    var s = Math.max(0, Math.floor(ms / 1000));
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    return h > 0 ? h + ":" + pad2(m) + ":" + pad2(sec) : pad2(m) + ":" + pad2(sec);
+  }
+  function clock(ms) {
+    return new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  }
+  function uuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    var b = new Uint8Array(16);
+    crypto.getRandomValues(b);
+    b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    var x = Array.prototype.map.call(b, function (v) { return (v < 16 ? "0" : "") + v.toString(16); }).join("");
+    return x.slice(0, 8) + "-" + x.slice(8, 12) + "-" + x.slice(12, 16) + "-" + x.slice(16, 20) + "-" + x.slice(20);
+  }
+  function shuffled(n) {
+    var a = [], i, j, t, r = new Uint32Array(n);
+    for (i = 0; i < n; i++) a.push(i);
+    crypto.getRandomValues(r);
+    for (i = n - 1; i > 0; i--) { j = r[i] % (i + 1); t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function sha(text) {
+    var bytes = new TextEncoder().encode(text);
+    return crypto.subtle.digest("SHA-256", bytes).then(function (buf) {
+      return Array.prototype.map.call(new Uint8Array(buf), function (v) { return (v < 16 ? "0" : "") + v.toString(16); }).join("");
+    });
+  }
+  function elapsed() {
+    if (!S || !S.startedAt) return 0;
+    return (S.finishedAt || Date.now()) - S.startedAt;
+  }
+  function target() { return S ? H[S.order[S.found]] : null; }
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement("script");
+      s.src = src; s.onload = resolve; s.onerror = function () { reject(new Error("could not load " + src)); };
+      document.head.appendChild(s);
+    });
+  }
+  function preloadPhotos() {
+    H.forEach(function (h) { var i = new Image(); i.src = h.img; });
+  }
+  function lockedUntil() {
+    if (PRACTICE || !CFG.startNotBefore) return 0;
+    var t = Date.parse(CFG.startNotBefore);
+    return isNaN(t) || Date.now() >= t ? 0 : t;
+  }
+
+  /* ---------- screens ---------- */
+  var ICON_SCAN = '<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3"/><path d="M16 4h3a1 1 0 0 1 1 1v3"/><path d="M20 16v3a1 1 0 0 1-1 1h-3"/><path d="M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 12h8"/></svg>';
+  var ICON_CHECK = '<svg aria-hidden="true" width="60" height="60" viewBox="0 0 32 32" fill="none" stroke="#12402A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17l6 6 12-14"/></svg>';
+  var ICON_WAIT = '<svg aria-hidden="true" width="58" height="58" viewBox="0 0 32 32" fill="none" stroke="#12402A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="11"/><path d="M16 9v7l4 3"/></svg>';
+
+  function ribbon() {
+    return PRACTICE ? '<div class="ribbon">Practice mode. Nothing here is saved to the roster.</div>' : "";
+  }
+  function trio(cls) {
+    var pick = ["Bean", "BoJack", "Luna"].map(function (n) {
+      return H.filter(function (h) { return h.name === n; })[0] || H[0];
+    });
+    return '<div class="trio ' + (cls || "") + '" role="img" aria-label="Three of the painted horses">' +
+      pick.map(function (h) { return '<img src="' + esc(h.img) + '" alt="">'; }).join("") + "</div>";
+  }
+  function topbar() {
+    return '<div class="topbar"><span class="brand">Horse Hunt</span><span class="time">Time <span data-timer>' + fmt(elapsed()) + "</span></span></div>";
+  }
+  function dots() {
+    var out = "";
+    for (var i = 0; i < N; i++) out += '<i class="' + (i < S.found ? "on" : "") + '"></i>';
+    return '<div class="dots" role="img" aria-label="' + S.found + " of " + N + ' horses found">' + out + "</div>";
+  }
+
+  var screens = {
+    signup: function () {
+      var d = S || {};
+      return '<section class="screen">' + ribbon() +
+        '<div class="band">' + trio() +
+        '<h1 tabindex="-1">Scavenger Horse Hunt</h1>' +
+        '<p style="font-weight:500">' + N + " horses are hiding around " + esc(CFG.eventPlace || "the park") + ". Find them in the order the game gives you.</p></div>" +
+        '<form class="pad" data-form="signup" novalidate>' +
+        '<div class="field"><label for="first">First name</label><input id="first" name="first" type="text" autocomplete="given-name" maxlength="40" value="' + esc(d.first) + '"></div>' +
+        '<div class="field"><label for="last">Last name</label><input id="last" name="last" type="text" autocomplete="family-name" maxlength="40" value="' + esc(d.last) + '"></div>' +
+        '<div class="field"><label for="park">Park name</label><input id="park" name="park" type="text" autocomplete="off" maxlength="60" value="' + esc(d.park) + '"></div>' +
+        (vdata.error ? '<p class="error" role="alert">' + esc(vdata.error) + "</p>" : "") +
+        '<div class="grow"></div>' +
+        '<button class="btn" type="submit">Continue</button>' +
+        '<p class="note">Next: how to play. Your timer hasn\'t started yet.</p>' +
+        "</form></section>";
+    },
+
+    howto: function () {
+      var started = S && S.startedAt;
+      var lock = lockedUntil();
+      var action;
+      if (started) action = '<button class="btn" data-act="back-to-hunt">Back to my hunt</button>';
+      else if (lock) action = '<button class="btn" disabled>Opens at ' + esc(clock(lock)) + "</button>";
+      else action = '<button class="btn" data-act="start">Start the hunt</button>';
+      return '<section class="screen">' + ribbon() +
+        '<div class="band"><h1 tabindex="-1">How to play</h1></div>' +
+        '<div class="pad">' +
+        '<ol class="steps">' +
+        '<li><b class="num" aria-hidden="true">1</b><span>The game shows you a picture of one horse. Find that horse in the park.</span></li>' +
+        '<li><b class="num" aria-hidden="true">2</b><span>Tap <strong>Scan a horse</strong> and point your phone at the code on it.</span></li>' +
+        '<li><b class="num" aria-hidden="true">3</b><span>Right horse? You get your next one. Wrong horse? It says <strong>' + esc(CFG.notYetTitle || "Not yet") + '</strong>, so remember where it is and keep looking.</span></li>' +
+        '<li><b class="num" aria-hidden="true">4</b><span>Find all ' + N + ", then show your finish screen at the tent.</span></li>" +
+        "</ol>" +
+        '<div class="know"><h2>Good to know</h2><ul>' +
+        "<li>Everyone gets the horses in a different order.</li>" +
+        "<li>Your timer starts when you tap Start. Fastest time wins.</li>" +
+        (CFG.backBy ? "<li>Be back at the tent no later than " + esc(CFG.backBy) + ".</li>" : "") +
+        "<li>Scanner won't open? Use your phone's camera instead.</li>" +
+        "</ul></div>" +
+        '<div class="grow"></div>' + action +
+        (started
+          ? '<button class="textbtn" data-act="help">Need help from an organizer?</button>'
+          : '<button class="textbtn" data-act="edit">Change my name or park</button>') +
+        "</div></section>";
+    },
+
+    hunt: function () {
+      var h = target();
+      return '<section class="screen">' + ribbon() + '<div class="pad">' + topbar() +
+        '<div class="progress"><span>Horse ' + (S.found + 1) + " of " + N + "</span>" + dots() + "</div>" +
+        '<div class="target">' +
+        '<button class="photo" data-act="zoom" aria-label="Enlarge the picture of ' + esc(h.name) + '"><img src="' + esc(h.img) + '" alt="Painted horse cutout: ' + esc(h.name) + '"></button>' +
+        '<span class="kicker">Now find</span>' +
+        '<h1 class="name" tabindex="-1">' + esc(h.name) + "</h1>" +
+        "<p>Found this horse? Tap the button and point your phone at the code on it.</p>" +
+        "</div>" +
+        '<div class="grow"></div>' +
+        (PRACTICE ? '<div class="practice"><strong>Practice: pretend to scan</strong><div class="rowbtns">' +
+          '<button data-act="p-right">The right horse</button><button data-act="p-wrong">A wrong horse</button><button data-act="p-reset">Start over</button></div></div>' : "") +
+        '<div><button class="btn" data-act="scan">' + ICON_SCAN + "Scan a horse</button>" +
+        '<button class="textbtn" data-act="howto">How to play</button></div>' +
+        "</div></section>";
+    },
+
+    notyet: function () {
+      var h = target();
+      var title = CFG.notYetTitle || "Not yet", body;
+      if (vdata.kind === "unknown") {
+        title = "Not a horse";
+        body = "That code isn't one of the Horse Hunt horses. Look for the code on a painted horse.";
+      } else if (vdata.kind === "already") {
+        title = "Already found";
+        body = "You already found <strong>" + esc(H[vdata.idx].name) + "</strong>. Keep looking for your next horse.";
+      } else {
+        body = "You scanned <strong>" + esc(H[vdata.idx].name) + "</strong>, but it isn't this horse's turn yet. Remember where it is for later.";
+      }
+      return '<section class="screen s-green on-dark">' + ribbon() + '<div class="pad">' + topbar() +
+        '<div class="center">' +
+        '<div class="badge">' + ICON_WAIT + "</div>" +
+        '<h1 class="big" tabindex="-1">' + title + "</h1>" +
+        '<p class="lead">' + body + "</p>" +
+        '<div class="card goldline"><span class="kicker gold">You are still looking for</span>' +
+        '<span class="cname">' + esc(h.name) + "</span><span>Horse " + (S.found + 1) + " of " + N + "</span></div>" +
+        "</div>" +
+        '<button class="btn gold" data-act="back-to-hunt">Back to my hunt</button>' +
+        "</div></section>";
+    },
+
+    found: function () {
+      var got = H[vdata.idx], next = target();
+      return '<section class="screen s-red on-dark">' + ribbon() + '<div class="pad">' + topbar() +
+        '<div class="center">' +
+        '<div class="badge">' + ICON_CHECK + "</div>" +
+        '<span class="kicker">' + (vdata.skipped ? "Marked as found" : "You found") + "</span>" +
+        '<h1 class="big" tabindex="-1" style="font-size:52px">' + esc(got.name) + "</h1>" +
+        '<p class="lead" style="font-weight:600">' + S.found + " of " + N + " horses found</p>" +
+        '<div class="card white"><img src="' + esc(next.img) + '" alt="">' +
+        '<div><span class="kicker" style="color:var(--darkred)">Next horse</span><br><span class="cname">' + esc(next.name) + "</span></div></div>" +
+        "</div>" +
+        '<button class="btn white" data-act="back-to-hunt">Keep going</button>' +
+        "</div></section>";
+    },
+
+    finish: function () {
+      var chips = S.order.map(function (i) { return "<span>" + esc(H[i].name) + "</span>"; }).join("");
+      return '<section class="screen">' + ribbon() +
+        '<div class="band">' + trio("small") +
+        '<h1 tabindex="-1" style="font-size:38px">All ' + N + " found</h1>" +
+        '<p style="font-size:17px;font-weight:600">Show this screen at the tent</p></div>' +
+        '<div class="pad">' +
+        '<div class="result">' +
+        '<div><div class="lbl">Player</div><div class="who">' + esc(S.first) + " " + esc(S.last) + "</div><div>" + esc(S.park) + "</div></div>" +
+        "<hr>" +
+        '<div class="row"><div><div class="lbl">Finish time</div><div class="clock">' + fmt(elapsed()) + "</div></div>" +
+        '<div style="font-size:15px;font-weight:600;text-align:right">Finished ' + esc(clock(S.finishedAt)) + "</div></div>" +
+        "</div>" +
+        '<div><div style="font-size:14px;font-weight:600;margin-bottom:10px">Horses found, in your order</div><div class="chips">' + chips + "</div></div>" +
+        '<div class="grow"></div>' +
+        (PRACTICE ? '<button class="btn outline" data-act="p-reset">Practice again</button>' : "") +
+        "</div></section>";
+    },
+
+    help: function () {
+      return '<section class="screen">' + ribbon() +
+        '<div class="band"><h1 tabindex="-1">Organizer help</h1></div>' +
+        '<form class="pad" data-form="help" novalidate>' +
+        "<p>If a code won't scan or your phone is stuck, go to the tent. An organizer can enter their code here.</p>" +
+        '<div class="field"><label for="code">Organizer code</label><input id="code" name="code" type="password" inputmode="numeric" autocomplete="off" maxlength="12"></div>' +
+        (vdata.error ? '<p class="error" role="alert">' + esc(vdata.error) + "</p>" : "") +
+        '<button class="btn" type="submit" name="do" value="skip">Mark this horse as found</button>' +
+        '<button class="btn outline" type="submit" name="do" value="reset">Erase this player and start over</button>' +
+        '<div class="grow"></div>' +
+        '<button class="textbtn" type="button" data-act="back-to-hunt">Back to my hunt</button>' +
+        "</form></section>";
+    }
+  };
+
+  function go(v, data) {
+    view = v; vdata = data || {};
+    app.innerHTML = screens[v]();
+    window.scrollTo(0, 0);
+    var h1 = app.querySelector("h1");
+    if (h1) { try { h1.focus({ preventScroll: true }); } catch (e) { /* older browsers */ } }
+  }
+  function home() {
+    S = load();
+    if (!S) return go("signup");
+    if (!S.startedAt) return go("howto");
+    if (S.finishedAt) return go("finish");
+    go("hunt");
+  }
+
+  /* ---------- game logic ---------- */
+  function advance(skipped) {
+    var idx = S.order[S.found];
+    S.found += 1;
+    if (skipped) S.skips = (S.skips || 0) + 1;
+    if (S.found >= N) S.finishedAt = Date.now();
+    save(); sync();
+    if (S.finishedAt) go("finish"); else go("found", { idx: idx, skipped: !!skipped });
+  }
+  function handleIndex(idx) {
+    S = load();
+    if (!S) return go("signup", { error: "Sign up first, then scan a horse." });
+    if (!S.startedAt) return go("howto");
+    if (S.finishedAt) return go("finish");
+    if (idx < 0) return go("notyet", { kind: "unknown" });
+    var pos = S.order.indexOf(idx);
+    if (pos === S.found) return advance(false);
+    go("notyet", { kind: pos < S.found ? "already" : "early", idx: idx });
+  }
+  function handleTag(tag) {
+    return Promise.resolve().then(function () {
+      return sha("horsehunt:" + String(tag).trim().toLowerCase());
+    }).then(function (hash) {
+      var idx = -1;
+      for (var i = 0; i < N; i++) if (H[i].hash === hash) idx = i;
+      handleIndex(idx);
+    });
+  }
+  function tagFrom(text) {
+    text = String(text || "").trim();
+    try {
+      var u = new URL(text);
+      var t = u.searchParams.get("h");
+      if (t) return t;
+    } catch (e) { /* not a URL */ }
+    return /^[a-z0-9]{4,16}$/i.test(text) ? text : null;
+  }
+
+  /* ---------- database sync (optional) ---------- */
+  function initDb() {
+    if (PRACTICE || !CFG.supabaseUrl || !CFG.supabaseKey) return;
+    loadScript("vendor/supabase.js").then(function () {
+      db = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
+      sync();
+    }).catch(function () { /* stays offline; the game still works */ });
+  }
+  function sync() {
+    if (!db || !S || syncing) return;
+    syncing = true;
+    var sent = S;
+    db.rpc("hunt_sync", {
+      p_id: sent.id, p_first: sent.first, p_last: sent.last, p_park: sent.park, p_order: sent.order,
+      p_found: sent.found, p_started: !!sent.startedAt, p_finished: !!sent.finishedAt,
+      p_elapsed_ms: sent.finishedAt ? sent.finishedAt - sent.startedAt : null, p_skips: sent.skips || 0
+    }).then(function (res) {
+      syncing = false;
+      if (res.error || !res.data) return;
+      var serverFound = Number(res.data.found_count);
+      S = load();
+      if (S && S.id === sent.id && S.startedAt && !S.finishedAt && serverFound > S.found) {
+        // An organizer marked a horse as found for this player.
+        var idx = S.order[Math.min(serverFound, N) - 1];
+        S.found = Math.min(serverFound, N);
+        if (S.found >= N) S.finishedAt = Date.now();
+        save();
+        if (S.finishedAt) { go("finish"); sync(); }
+        else if (view === "hunt" || view === "notyet" || view === "help") go("found", { idx: idx, skipped: true });
+      }
+    }, function () { syncing = false; });
+  }
+
+  /* ---------- scanner ---------- */
+  var scan = { stream: null, raf: 0, detector: null, busy: false, last: 0 };
+  function closeLayer() {
+    if (scan.raf) cancelAnimationFrame(scan.raf);
+    scan.raf = 0;
+    if (scan.stream) scan.stream.getTracks().forEach(function (t) { t.stop(); });
+    scan.stream = null;
+    layer.innerHTML = "";
+  }
+  function scanMsg(text) {
+    var m = layer.querySelector(".msg");
+    if (m) m.textContent = text;
+  }
+  function openScanner() {
+    layer.innerHTML = '<div class="overlay" role="dialog" aria-label="Scan a horse">' +
+      '<div class="bar"><strong>Scan a horse</strong><button class="close" data-act="close-layer">Close</button></div>' +
+      '<div class="stage"><video playsinline muted></video><div class="frame"></div></div>' +
+      '<p class="msg" role="status">Starting the camera…</p></div>';
+    var video = layer.querySelector("video");
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      return scanMsg("This browser can't open the scanner. Close this and use your phone's camera app to scan the code instead.");
+    }
+    var ready = ("BarcodeDetector" in window)
+      ? Promise.resolve().then(function () { scan.detector = new window.BarcodeDetector({ formats: ["qr_code"] }); })
+      : (window.jsQR ? Promise.resolve() : loadScript("vendor/jsQR.js"));
+    ready.catch(function () { scan.detector = null; return window.jsQR ? null : loadScript("vendor/jsQR.js"); })
+      .then(function () { return navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false }); })
+      .then(function (stream) {
+        if (!layer.querySelector("video")) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+        scan.stream = stream;
+        video.srcObject = stream;
+        return video.play().then(function () {
+          scanMsg("Point your phone at the code on the horse.");
+          loop(video);
+        });
+      })
+      .catch(function (err) {
+        var denied = err && (err.name === "NotAllowedError" || err.name === "SecurityError");
+        scanMsg(denied
+          ? "The camera is blocked for this page. Close this and use your phone's camera app to scan the code instead."
+          : "The scanner couldn't start. Close this and use your phone's camera app to scan the code instead.");
+      });
+  }
+  function loop(video) {
+    var canvas = document.createElement("canvas");
+    var ctx = canvas.getContext("2d", { willReadFrequently: true });
+    function tick(now) {
+      if (!scan.stream) return;
+      scan.raf = requestAnimationFrame(tick);
+      if (scan.busy || now - scan.last < 160 || video.readyState < 2 || !video.videoWidth) return;
+      scan.last = now;
+      if (scan.detector) {
+        scan.busy = true;
+        scan.detector.detect(video).then(function (codes) {
+          scan.busy = false;
+          if (codes && codes.length) gotCode(codes[0].rawValue);
+        }, function () { scan.busy = false; scan.detector = null; if (!window.jsQR) loadScript("vendor/jsQR.js"); });
+      } else if (window.jsQR) {
+        var scale = Math.min(1, 720 / Math.max(video.videoWidth, video.videoHeight));
+        canvas.width = Math.round(video.videoWidth * scale);
+        canvas.height = Math.round(video.videoHeight * scale);
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        var img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        var code = window.jsQR(img.data, img.width, img.height, { inversionAttempts: "dontInvert" });
+        if (code && code.data) gotCode(code.data);
+      }
+    }
+    scan.raf = requestAnimationFrame(tick);
+  }
+  function gotCode(text) {
+    var tag = tagFrom(text);
+    if (!tag) return scanMsg("That isn't a Horse Hunt code. Look for the code on a painted horse.");
+    closeLayer();
+    handleTag(tag);
+  }
+  function openZoom() {
+    var h = target();
+    layer.innerHTML = '<div class="overlay" role="dialog" aria-label="Picture of ' + esc(h.name) + '">' +
+      '<div class="bar"><strong>' + esc(h.name) + '</strong><button class="close" data-act="close-layer">Close</button></div>' +
+      '<div class="stage" data-act="close-layer"><img class="zoom" src="' + esc(h.img) + '" alt="Painted horse cutout: ' + esc(h.name) + '"></div></div>';
+  }
+
+  /* ---------- events ---------- */
+  function resetPlayer() { S = null; save(); go("signup"); }
+  var actions = {
+    "start": function () {
+      S = load();
+      if (!S || S.startedAt || lockedUntil()) return home();
+      S.startedAt = Date.now(); save(); sync(); go("hunt");
+    },
+    "edit": function () { go("signup"); },
+    "howto": function () { go("howto"); },
+    "help": function () { go("help"); },
+    "back-to-hunt": function () { home(); },
+    "scan": function () { openScanner(); },
+    "zoom": function () { openZoom(); },
+    "close-layer": function () { closeLayer(); },
+    "p-right": function () { handleIndex(S.order[S.found]); },
+    "p-wrong": function () { handleIndex(S.order[S.found + 1 < N ? S.found + 1 : 0]); },
+    "p-reset": function () { resetPlayer(); }
+  };
+  document.addEventListener("click", function (e) {
+    var el = e.target.closest ? e.target.closest("[data-act]") : null;
+    if (!el || el.disabled) return;
+    var fn = actions[el.getAttribute("data-act")];
+    if (fn) { e.preventDefault(); fn(); }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && layer.firstChild) closeLayer();
+  });
+  document.addEventListener("submit", function (e) {
+    var form = e.target, kind = form.getAttribute("data-form");
+    if (!kind) return;
+    e.preventDefault();
+    if (kind === "signup") {
+      var first = form.first.value.trim(), last = form.last.value.trim(), park = form.park.value.trim();
+      var cur = load();
+      if (!first || !last || !park) {
+        // Re-draw the form with what was typed, without saving it.
+        S = { first: first, last: last, park: park };
+        go("signup", { error: "Please fill in your first name, last name and park." });
+        S = cur || null;
+        return;
+      }
+      if (cur && cur.startedAt) return home();
+      S = cur || { id: uuid(), order: shuffled(N), found: 0, startedAt: null, finishedAt: null, skips: 0 };
+      S.first = first; S.last = last; S.park = park;
+      save(); sync(); preloadPhotos(); go("howto");
+    } else if (kind === "help") {
+      var what = (e.submitter && e.submitter.value) || "skip";
+      var code = form.code.value.trim();
+      Promise.resolve().then(function () { return sha("horsehunt-org:" + code); }).then(function (hash) {
+        if (hash !== CFG.organizerCodeHash) return go("help", { error: "That code isn't right. Ask an organizer at the tent." });
+        S = load();
+        if (!S) return go("signup");
+        if (what === "reset") return resetPlayer();
+        if (S.startedAt && !S.finishedAt) advance(true); else home();
+      });
+    }
+  });
+
+  setInterval(function () {
+    if (!S || !S.startedAt || S.finishedAt) return;
+    var els = app.querySelectorAll("[data-timer]"), t = fmt(elapsed());
+    for (var i = 0; i < els.length; i++) els[i].textContent = t;
+  }, 1000);
+  setInterval(function () {
+    if (S && S.startedAt && document.visibilityState === "visible") sync();
+    if (view === "howto" && S && !S.startedAt && CFG.startNotBefore && !lockedUntil() && app.querySelector(".btn[disabled]")) go("howto");
+  }, 20000);
+  window.addEventListener("online", sync);
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState !== "visible") return;
+    var fresh = load();
+    // Another tab (a scan from the phone's camera app) may have moved the game on.
+    if (fresh && S && (fresh.found !== S.found || fresh.startedAt !== S.startedAt || fresh.finishedAt !== S.finishedAt) && !layer.firstChild) home();
+    sync();
+  });
+
+  /* ---------- offline support ---------- */
+  // Saves the game on the phone after the first visit, so it reopens with weak or no signal.
+  if ("serviceWorker" in navigator) {
+    try { navigator.serviceWorker.register("sw.js").catch(function () { /* not available here; the game still works online */ }); } catch (e) { /* ignore */ }
+  }
+
+  /* ---------- start ---------- */
+  if (!N) { app.innerHTML = '<p style="padding:24px">The Horse Hunt is not set up yet (config.js is missing).</p>'; return; }
+  S = load();
+  initDb();
+  var scanned = params.get("h");
+  if (scanned) {
+    params.delete("h");
+    var q = params.toString();
+    try { history.replaceState(null, "", location.pathname + (q ? "?" + q : "")); } catch (e) { /* ignore */ }
+    if (S) preloadPhotos();
+    handleTag(scanned).catch(home);
+  } else {
+    if (S) preloadPhotos();
+    home();
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#12402A">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%2312402A%27/%3E%3Cpath d=%27M16 5l3.2 6.9 7.5.9-5.6 5.1 1.5 7.4L16 21.6l-6.6 3.7 1.5-7.4-5.6-5.1 7.5-.9z%27 fill=%27%23E9B949%27/%3E%3C/svg%3E">
+<title>Horse Hunt organizer</title>
+<style>
+@font-face{font-family:"Alfa Slab One";src:url("fonts/alfa-slab-one-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Inter";src:url("fonts/inter-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Inter";src:url("fonts/inter-latin-600-normal.woff2") format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Inter";src:url("fonts/inter-latin-700-normal.woff2") format("woff2");font-weight:700;font-display:swap}
+:root{--green:#12402A;--red:#A81C2E;--darkred:#8F1626;--gold:#E9B949;--tint:#DCEBE0;--muted:#3F5F4C;--slab:"Alfa Slab One",Rockwell,Georgia,serif}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--green);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.4}
+h1,h2,p{margin:0}
+header{background:var(--green);color:#fff;padding:16px clamp(16px,3vw,32px);display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+header h1{font-family:var(--slab);font-weight:400;font-size:24px;line-height:1.1}
+header .sub{font-size:14px}
+header .tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.b{min-height:44px;padding:0 16px;border-radius:10px;font-weight:700;font-size:15px;border:2px solid transparent}
+.b.gold{background:var(--gold);color:var(--green)}
+.b.ghost{background:transparent;color:#fff;border-color:#fff;font-weight:600}
+.b.red{background:var(--red);color:#fff;width:100%;min-height:52px;font-size:17px}
+.b.line{background:#fff;color:var(--green);border-color:var(--green);font-weight:600;font-size:14px;padding:0 12px}
+.b.line.armed{background:var(--red);border-color:var(--red);color:#fff}
+.b:disabled{opacity:.55;cursor:default}
+main{max-width:1280px;margin:0 auto;padding:26px clamp(16px,3vw,32px) 40px;display:flex;flex-direction:column;gap:24px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.tile{border:2px solid var(--green);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.tile.hot{background:var(--red);border-color:var(--red);color:#fff}
+.tile .l{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tile.hot .l{color:#fff}
+.tile .v{font-family:var(--slab);font-size:38px;line-height:1;font-variant-numeric:tabular-nums}
+.cols{display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start}
+.cols section{flex:1 1 440px;min-width:0;display:flex;flex-direction:column;gap:12px}
+h2{font-family:var(--slab);font-weight:400;font-size:21px}
+.box{overflow-x:auto;border:2px solid var(--tint);border-radius:14px}
+table{width:100%;min-width:440px;border-collapse:collapse}
+th{background:var(--tint);text-align:left;padding:11px 12px;font-size:13px;white-space:nowrap}
+td{padding:10px 12px;border-top:2px solid var(--tint);vertical-align:middle}
+td.n{font-weight:600;min-width:150px}
+td.t{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.first td{background:#FBF1D6}
+.tag{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;background:var(--red);color:#fff;font-size:11px;font-weight:700;vertical-align:middle}
+.tag.soft{background:var(--tint);color:var(--green)}
+.empty{padding:18px;color:var(--muted)}
+.foot{font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:6px}
+.login{max-width:420px;margin:0 auto;padding:36px 20px;display:flex;flex-direction:column;gap:16px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:14px;font-weight:600}
+.field input{height:50px;border:2px solid var(--green);border-radius:10px;padding:0 14px;font:500 17px Inter,system-ui,sans-serif;color:var(--green)}
+.error{font-weight:600;color:var(--darkred)}
+.status{font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Horse Hunt organizer</h1>
+    <div class="sub" id="sub">Sign in to see the roster.</div>
+  </div>
+  <div class="tools" id="tools" hidden>
+    <span class="status" id="who"></span>
+    <button class="b gold" id="refresh">Refresh</button>
+    <button class="b gold" id="export">Export to Excel</button>
+    <button class="b ghost" id="signout">Sign out</button>
+  </div>
+</header>
+<div id="root"></div>
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script>
+(function () {
+  "use strict";
+  var CFG = window.HUNT_CONFIG || {};
+  var N = (CFG.horses || []).length || 14;
+  var root = document.getElementById("root");
+  var tools = document.getElementById("tools");
+  var sub = document.getElementById("sub");
+  var rows = [], timer = 0, armed = null, lastError = "", lastLoaded = 0, db = null;
+
+  function esc(t) {
+    return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function fmt(ms) {
+    var s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+    return h > 0 ? h + ":" + pad2(m) + ":" + pad2(s % 60) : pad2(m) + ":" + pad2(s % 60);
+  }
+  function clock(iso) { return iso ? new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : ""; }
+  function ordinal(n) { var s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+  function serverMs(r) { return r.started_at && r.finished_at ? new Date(r.finished_at) - new Date(r.started_at) : null; }
+  function playerMs(r) { return r.elapsed_ms != null ? r.elapsed_ms : serverMs(r); }
+  // The phone's own time is the official one. Flag it when the database saw a much longer gap,
+  // which usually means the phone was out of signal, and occasionally that the time needs a second look.
+  function needsCheck(r) { var s = serverMs(r); return r.elapsed_ms != null && s != null && s - r.elapsed_ms > 120000; }
+
+  function showLogin(message) {
+    tools.hidden = true;
+    sub.textContent = "Sign in to see the roster.";
+    clearInterval(timer);
+    root.innerHTML = '<form class="login" id="login" novalidate>' +
+      '<div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="username"></div>' +
+      '<div class="field"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password"></div>' +
+      (message ? '<p class="error" role="alert">' + esc(message) + "</p>" : "") +
+      '<button class="b red" type="submit">Sign in</button></form>';
+  }
+
+  function render() {
+    var finished = rows.filter(function (r) { return r.finished_at; })
+      .sort(function (a, b) { return playerMs(a) - playerMs(b); });
+    var out = rows.filter(function (r) { return !r.finished_at; })
+      .sort(function (a, b) { return (b.found_count - a.found_count) || (new Date(a.signed_up_at) - new Date(b.signed_up_at)); });
+    var now = Date.now();
+
+    var fin = finished.length ? "<table><thead><tr><th scope=\"col\">Place</th><th scope=\"col\">Name</th><th scope=\"col\">Park</th><th scope=\"col\">Time</th><th scope=\"col\">Finished</th></tr></thead><tbody>" +
+      finished.map(function (r, i) {
+        var skips = (r.skips || 0) + (r.organizer_skips || 0);
+        return '<tr class="' + (i === 0 ? "first" : "") + '"><td class="t">' + ordinal(i + 1) + '</td><td class="n">' + esc(r.first_name) + " " + esc(r.last_name) +
+          (skips ? '<span class="tag soft" title="Horses marked found by an organizer">' + skips + " fixed</span>" : "") + "</td><td>" + esc(r.park) +
+          '</td><td class="t">' + fmt(playerMs(r)) + (needsCheck(r) ? '<span class="tag" title="The database heard about this finish much later than the phone\'s own time suggests">check</span>' : "") +
+          '</td><td style="white-space:nowrap">' + esc(clock(r.finished_at)) + "</td></tr>";
+      }).join("") + "</tbody></table>" : '<p class="empty">Nobody has finished yet.</p>';
+
+    var still = out.length ? "<table><thead><tr><th scope=\"col\">Name</th><th scope=\"col\">Park</th><th scope=\"col\">Found</th><th scope=\"col\">Time so far</th><th scope=\"col\">Help</th></tr></thead><tbody>" +
+      out.map(function (r) {
+        var isArmed = armed === r.id;
+        return '<tr><td class="n">' + esc(r.first_name) + " " + esc(r.last_name) + "</td><td>" + esc(r.park) + '</td><td style="white-space:nowrap">' + r.found_count + " of " + N +
+          '</td><td class="t" style="font-weight:400">' + (r.started_at ? fmt(now - new Date(r.started_at)) : "Not started") + "</td><td>" +
+          (r.started_at ? '<button class="b line' + (isArmed ? " armed" : "") + '" data-fix="' + esc(r.id) + '">' + (isArmed ? "Mark 1 horse found?" : "Fix") + "</button>" : "") +
+          "</td></tr>";
+      }).join("") + "</tbody></table>" : '<p class="empty">Nobody is out on the course.</p>';
+
+    root.innerHTML = "<main>" +
+      (lastError ? '<p class="error" role="alert">' + esc(lastError) + "</p>" : "") +
+      '<div class="tiles">' +
+      '<div class="tile"><span class="l">Signed up</span><span class="v">' + rows.length + "</span></div>" +
+      '<div class="tile"><span class="l">Still out</span><span class="v">' + out.filter(function (r) { return r.started_at; }).length + "</span></div>" +
+      '<div class="tile"><span class="l">Finished</span><span class="v">' + finished.length + "</span></div>" +
+      '<div class="tile hot"><span class="l">Fastest so far</span><span class="v">' + (finished.length ? fmt(playerMs(finished[0])) : "--:--") + "</span></div>" +
+      "</div>" +
+      '<div class="cols"><section><h2>Finishers, fastest first</h2><div class="box">' + fin + "</div></section>" +
+      '<section><h2>Still out on the course</h2><div class="box">' + still + "</div></section></div>" +
+      '<div class="foot"><p>"Fix" marks one more horse as found for a player whose phone or QR code is not working. Their phone picks it up within about 20 seconds.</p>' +
+      "<p>Times are each player's own time, the same one shown on their finish screen. The winner is not certain until everyone is in.</p></div>" +
+      "</main>";
+    sub.textContent = (CFG.eventPlace || "") + (lastLoaded ? ". Updated " + new Date(lastLoaded).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" }) + "." : "");
+  }
+
+  function loadRows() {
+    return db.from("hunt_players").select("*").then(function (res) {
+      if (res.error) { lastError = "Could not load the roster: " + res.error.message; }
+      else { rows = res.data || []; lastError = ""; lastLoaded = Date.now(); }
+      render();
+    }, function () { lastError = "Could not reach the database. Check your signal; this page will keep trying."; render(); });
+  }
+
+  function start(session) {
+    db.rpc("hunt_is_organizer").then(function (res) {
+      if (res.error || res.data !== true) {
+        return db.auth.signOut().then(function () {
+          showLogin(res.error ? "Could not check this login: " + res.error.message : "This login is not on the organizer list. Ask Mark to add it.");
+        });
+      }
+      tools.hidden = false;
+      document.getElementById("who").textContent = "Signed in as " + (session.user && session.user.email || "organizer");
+      loadRows();
+      clearInterval(timer);
+      timer = setInterval(function () { if (document.visibilityState === "visible" && !armed) loadRows(); }, 15000);
+    });
+  }
+
+  function exportCsv() {
+    var head = ["Place", "First name", "Last name", "Park", "Horses found", "Time", "Time (seconds)", "Signed up", "Started", "Finished", "Fixed by organizer", "Check"];
+    var finished = rows.filter(function (r) { return r.finished_at; }).sort(function (a, b) { return playerMs(a) - playerMs(b); });
+    var rest = rows.filter(function (r) { return !r.finished_at; });
+    var cell = function (v) {
+      v = String(v == null ? "" : v);
+      if (/^[=+\-@]/.test(v)) v = "'" + v; // keep spreadsheet programs from reading a name as a formula
+      return '"' + v.replace(/"/g, '""') + '"';
+    };
+    var when = function (iso) { return iso ? new Date(iso).toLocaleString() : ""; };
+    var lines = [head.map(cell).join(",")];
+    finished.concat(rest).forEach(function (r, i) {
+      var done = !!r.finished_at, ms = done ? playerMs(r) : null;
+      lines.push([done ? i + 1 : "", r.first_name, r.last_name, r.park, r.found_count, done ? fmt(ms) : "", done ? Math.round(ms / 1000) : "",
+        when(r.signed_up_at), when(r.started_at), when(r.finished_at), (r.skips || 0) + (r.organizer_skips || 0), needsCheck(r) ? "check" : ""].map(cell).join(","));
+    });
+    var blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "horse-hunt-roster.csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  }
+
+  document.addEventListener("submit", function (e) {
+    if (e.target.id !== "login") return;
+    e.preventDefault();
+    var btn = e.target.querySelector("button"); btn.disabled = true;
+    db.auth.signInWithPassword({ email: document.getElementById("email").value.trim(), password: document.getElementById("pw").value })
+      .then(function (res) {
+        if (res.error || !res.data.session) return showLogin("That email and password didn't work.");
+        start(res.data.session);
+      }, function () { showLogin("Could not reach the database. Check your signal and try again."); });
+  });
+  document.addEventListener("click", function (e) {
+    var fix = e.target.closest ? e.target.closest("[data-fix]") : null;
+    if (fix) {
+      var id = fix.getAttribute("data-fix");
+      if (armed !== id) { armed = id; render(); setTimeout(function () { if (armed === id) { armed = null; render(); } }, 6000); return; }
+      armed = null; fix.disabled = true;
+      db.rpc("hunt_organizer_skip", { p_id: id }).then(function (res) {
+        if (res.error) lastError = "Fix did not go through: " + res.error.message;
+        loadRows();
+      });
+      return;
+    }
+    if (e.target.id === "refresh") loadRows();
+    if (e.target.id === "export") exportCsv();
+    if (e.target.id === "signout") db.auth.signOut().then(function () { rows = []; showLogin(""); });
+  });
+
+  if (!CFG.supabaseUrl || !CFG.supabaseKey || !window.supabase) {
+    root.innerHTML = '<p class="login">The database is not connected yet. Add the Supabase address and key to config.js.</p>';
+    return;
+  }
+  db = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey);
+  showLogin("");
+  db.auth.getSession().then(function (res) { if (res.data && res.data.session) start(res.data.session); });
+})();
+</script>
+</body>
+</html>
