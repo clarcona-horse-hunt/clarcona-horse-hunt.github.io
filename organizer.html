@@ -14,6 +14,7 @@
 @font-face{font-family:"Inter";src:url("fonts/inter-latin-700-normal.woff2") format("woff2");font-weight:700;font-display:swap}
 :root{--green:#12402A;--red:#A81C2E;--darkred:#8F1626;--gold:#E9B949;--tint:#DCEBE0;--muted:#3F5F4C;--slab:"Alfa Slab One",Rockwell,Georgia,serif}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:#fff;color:var(--green);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.4}
 h1,h2,p{margin:0}
 header{background:var(--green);color:#fff;padding:16px clamp(16px,3vw,32px);display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
@@ -232,7 +233,17 @@ tr.first td{background:#FBF1D6}
     root.innerHTML = '<p class="login">The database is not connected yet. Add the Supabase address and key to config.js.</p>';
     return;
   }
-  db = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey);
+  try {
+    // Tolerate a value pasted with its variable name in front, e.g. "NEXT_PUBLIC_SUPABASE_URL=https://..."
+    var clean = function (v) { return String(v).trim().replace(/^[A-Za-z0-9_]+=/, "").replace(/^["']|["']$/g, "").trim(); };
+    db = window.supabase.createClient(clean(CFG.supabaseUrl), clean(CFG.supabaseKey));
+  } catch (err) {
+    root.innerHTML = '<div class="login"><p class="error" role="alert">The database settings in config.js are not right.</p>' +
+      "<p>supabaseUrl must be only the address, starting with https:// and ending in .supabase.co. It is currently:</p><p><code>" + esc(CFG.supabaseUrl) + "</code></p>" +
+      "<p>supabaseKey must be only the key, starting with sb_publishable_. It currently starts with:</p><p><code>" + esc(String(CFG.supabaseKey).slice(0, 24)) + "</code></p>" +
+      "<p>Details: " + esc(err && err.message) + "</p></div>";
+    return;
+  }
   showLogin("");
   db.auth.getSession().then(function (res) { if (res.data && res.data.session) start(res.data.session); });
 })();

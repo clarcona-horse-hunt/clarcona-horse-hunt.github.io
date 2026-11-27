@@ -419,7 +419,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
   function initDb() {
     if (PRACTICE || !CFG.supabaseUrl || !CFG.supabaseKey) return;
     loadScript("vendor/supabase.js").then(function () {
-      db = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
+      // Tolerate a value pasted with its variable name in front, e.g. "NEXT_PUBLIC_SUPABASE_URL=https://..."
+      var clean = function (v) { return String(v).trim().replace(/^[A-Za-z0-9_]+=/, "").replace(/^["']|["']$/g, "").trim(); };
+      db = window.supabase.createClient(clean(CFG.supabaseUrl), clean(CFG.supabaseKey), { auth: { persistSession: false, autoRefreshToken: false } });
       sync();
     }).catch(function () { /* stays offline; the game still works */ });
   }
