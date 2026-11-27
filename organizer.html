@@ -174,7 +174,7 @@ tr.first td{background:#FBF1D6}
       document.getElementById("who").textContent = "Signed in as " + (session.user && session.user.email || "organizer");
       loadRows();
       clearInterval(timer);
-      timer = setInterval(function () { if (document.visibilityState === "visible" && !armed) loadRows(); }, 15000);
+      timer = setInterval(function () { if (document.visibilityState === "visible" && !armed) loadRows(); }, 5000);
     });
   }
 
