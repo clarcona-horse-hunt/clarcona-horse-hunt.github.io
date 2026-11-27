@@ -2,8 +2,8 @@
 window.HUNT_CONFIG = {
   // Supabase connection. Leave both empty to run without a database
   // (the game still works; nothing is sent to the roster).
-  supabaseUrl: "NEXT_PUBLIC_SUPABASE_URL=https://xrzmywbcpbxvtnhtzygu.supabase.co",
-  supabaseKey: "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_NT2vdDqf_QyeYA1YsImiaQ_oa73JmjD",
+  supabaseUrl: "https://xrzmywbcpbxvtnhtzygu.supabase.co",
+  supabaseKey: "sb_publishable_NT2vdDqf_QyeYA1YsImiaQ_oa73JmjD",
 
   // true = the game opens in practice mode (pretend scans, nothing saved to the roster).
   // Set to false before the event. Adding ?practice=1 to the address always forces practice mode.
