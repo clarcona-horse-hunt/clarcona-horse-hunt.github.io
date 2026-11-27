@@ -127,6 +127,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
   var vdata = {};        // data for the current screen
   var db = null;         // Supabase client, when configured
   var syncing = false;
+  var BUILD = "2026-11-26.6";
+  var dbProblem = "";    // why the database client could not start, if it could not
+  var lastSync = null;   // result of the most recent report to the database
+  var diagResult = "";
 
   /* ---------- storage ---------- */
   function load() {
@@ -341,6 +345,32 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
         "</div></section>";
     },
 
+    diag: function () {
+      var row = function (k, v) { return '<tr><th scope="row" style="text-align:left;padding:6px 10px 6px 0;vertical-align:top;white-space:nowrap">' + k + '</th><td style="padding:6px 0;overflow-wrap:anywhere">' + esc(v) + "</td></tr>"; };
+      var configured = !!(CFG.supabaseUrl && CFG.supabaseKey);
+      var dbState = PRACTICE ? "Off (practice mode sends nothing)" : !configured ? "Not set up in config.js" : db ? "Ready" : dbProblem ? "Could not start: " + dbProblem : "Starting...";
+      var sw = "Not supported here";
+      if ("serviceWorker" in navigator) sw = navigator.serviceWorker.controller ? "Saved on this phone" : "Not saved yet";
+      return '<section class="screen">' + ribbon() +
+        '<div class="band"><h1 tabindex="-1">Connection check</h1></div>' +
+        '<div class="pad">' +
+        '<table style="border-collapse:collapse;font-size:15px;width:100%"><tbody>' +
+        row("Game version", BUILD) +
+        row("Mode", PRACTICE ? "Practice" : "Real game") +
+        row("Phone online", navigator.onLine ? "Yes" : "No") +
+        row("Database", dbState) +
+        row("Last report", lastSync ? (lastSync.ok ? "Saved" : "Failed: " + lastSync.msg) + " at " + clock(lastSync.at) : "None yet") +
+        row("Player", S && S.id ? (S.first || "") + " " + (S.last || "") + ", " + (S.found || 0) + " found" + (S.startedAt ? ", started" : ", not started") : "Nobody signed up on this phone") +
+        row("Offline copy", sw) +
+        row("Browser", navigator.userAgent) +
+        "</tbody></table>" +
+        (diagResult ? '<p class="error" role="status" style="color:var(--green)">' + esc(diagResult) + "</p>" : "") +
+        '<div class="grow"></div>' +
+        '<button class="btn" data-act="diag-test">Test the connection</button>' +
+        '<button class="textbtn" data-act="back-to-hunt">Back to the game</button>' +
+        "</div></section>";
+    },
+
     help: function () {
       return '<section class="screen">' + ribbon() +
         '<div class="band"><h1 tabindex="-1">Organizer help</h1></div>' +
@@ -351,6 +381,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
         '<button class="btn" type="submit" name="do" value="skip">Mark this horse as found</button>' +
         '<button class="btn outline" type="submit" name="do" value="reset">Erase this player and start over</button>' +
         '<div class="grow"></div>' +
+        '<button class="textbtn" type="button" data-act="diag">Connection check</button>' +
         '<button class="textbtn" type="button" data-act="back-to-hunt">Back to my hunt</button>' +
         "</form></section>";
     }
@@ -423,7 +454,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
       var clean = function (v) { return String(v).trim().replace(/^[A-Za-z0-9_]+=/, "").replace(/^["']|["']$/g, "").trim(); };
       db = window.supabase.createClient(clean(CFG.supabaseUrl), clean(CFG.supabaseKey), { auth: { persistSession: false, autoRefreshToken: false } });
       sync();
-    }).catch(function () { /* stays offline; the game still works */ });
+    }).catch(function (e) { dbProblem = String(e && e.message || e); /* stays offline; the game still works */ });
   }
   function sync() {
     if (!db || !S || syncing) return;
@@ -435,6 +466,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
       p_elapsed_ms: sent.finishedAt ? sent.finishedAt - sent.startedAt : null, p_skips: sent.skips || 0
     }).then(function (res) {
       syncing = false;
+      lastSync = { at: Date.now(), ok: !res.error, msg: res.error ? (res.error.message || "error") : "saved", status: res.status };
+      if (view === "diag") go("diag");
       if (res.error || !res.data) return;
       var serverFound = Number(res.data.found_count);
       S = load();
@@ -447,7 +480,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
         if (S.finishedAt) { go("finish"); sync(); }
         else if (view === "hunt" || view === "notyet" || view === "help") go("found", { idx: idx, skipped: true });
       }
-    }, function () { syncing = false; });
+    }, function (e) { syncing = false; lastSync = { at: Date.now(), ok: false, msg: String(e && e.message || e) }; });
   }
 
   /* ---------- scanner ---------- */
@@ -548,6 +581,22 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
     "scan": function () { guardBack(); openScanner(); },
     "zoom": function () { guardBack(); openZoom(); },
     "close-layer": function () { closeLayer(); },
+    "diag": function () { diagResult = ""; go("diag"); },
+    "diag-test": function () {
+      if (PRACTICE) { diagResult = "Practice mode never contacts the database. Open the game without ?practice=1 to test."; return go("diag"); }
+      if (!db) { diagResult = "The database connection is not running on this phone. See the Database line above."; return go("diag"); }
+      diagResult = "Testing..."; go("diag");
+      var t0 = Date.now();
+      // A deliberately incomplete request: the database should answer "bad request", which proves it was reached.
+      db.rpc("hunt_sync", { p_id: "00000000-0000-4000-8000-0000000000ff", p_first: "x", p_last: "x", p_park: "x", p_order: [0], p_found: 0, p_started: false, p_finished: false, p_elapsed_ms: null, p_skips: 0 })
+        .then(function (res) {
+          var msg = res.error ? String(res.error.message || "") : "";
+          if (/bad request/i.test(msg)) diagResult = "Database reached in " + (Date.now() - t0) + " ms. The connection works.";
+          else diagResult = "The database did not answer as expected: " + (msg || ("status " + res.status));
+          if (view === "diag") go("diag");
+          sync();
+        }, function (e) { diagResult = "Could not reach the database: " + String(e && e.message || e); if (view === "diag") go("diag"); });
+    },
     "p-right": function () { handleIndex(S.order[S.found]); },
     "p-wrong": function () { handleIndex(S.order[S.found + 1 < N ? S.found + 1 : 0]); },
     "p-reset": function () { resetPlayer(); }
@@ -634,6 +683,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
     try { history.replaceState(null, "", location.pathname + (q ? "?" + q : "")); } catch (e) { /* ignore */ }
     if (S) preloadPhotos();
     handleTag(scanned).catch(home);
+  } else if (params.has("diag")) {
+    go("diag");
   } else {
     if (S) preloadPhotos();
     home();

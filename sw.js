@@ -2,7 +2,7 @@
 // After the first visit, the game is saved on the phone so it opens again
 // with weak or no signal. Change VERSION whenever photos, fonts or the
 // files in vendor/ are replaced, so phones fetch the new copies.
-const VERSION = "v1";
+const VERSION = "v2";
 const CACHE = "horsehunt-" + VERSION;
 
 // Needed to play at all. If any of these fail to download, the save is retried on the next visit.
@@ -47,7 +47,9 @@ function timeout(ms) {
 async function networkFirst(request, key) {
   const cache = await caches.open(CACHE);
   const saved = await cache.match(key);
-  const live = fetch(request).then((res) => {
+  // "no-store" skips the browser's own short-term cache, so an updated page or
+  // settings file is picked up on the very next visit with signal.
+  const live = fetch(request.url, { cache: "no-store", credentials: "same-origin" }).then((res) => {
     if (res && res.ok) cache.put(key, res.clone());
     return res;
   }).catch(() => null);
