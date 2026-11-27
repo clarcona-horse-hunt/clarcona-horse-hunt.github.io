@@ -97,10 +97,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .overlay .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px}
 .overlay .bar strong{font-family:var(--slab);font-weight:400;font-size:18px}
 .overlay .close{min-height:44px;padding:0 16px;border:2px solid #fff;border-radius:10px;background:transparent;color:#fff;font:600 15px Inter,system-ui,sans-serif;cursor:pointer}
-.overlay .stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.overlay video{width:100%;height:100%;object-fit:cover}
+.overlay .stage{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.overlay video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.overlay .foot{padding:0 20px calc(20px + env(safe-area-inset-bottom))}
 .overlay .frame{position:absolute;width:min(68vw,300px);aspect-ratio:1/1;border:4px solid var(--gold);border-radius:22px;box-shadow:0 0 0 2000px rgba(0,0,0,.35);pointer-events:none}
-.overlay .msg{padding:16px 20px calc(20px + env(safe-area-inset-bottom));text-align:center;font-size:16px;min-height:76px}
+.overlay .msg{padding:14px 20px;text-align:center;font-size:16px;min-height:72px}
 .overlay .zoom{max-width:100%;max-height:100%;object-fit:contain}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
@@ -355,7 +356,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
     }
   };
 
+  // Keep one spare entry in the browser's history, so the phone's Back button
+  // moves within the game (see the popstate handler) and does not leave the site.
+  function guardBack() {
+    try { if (!history.state || !history.state.hunt) history.pushState({ hunt: 1 }, ""); } catch (e) { /* ignore */ }
+  }
   function go(v, data) {
+    guardBack();
     view = v; vdata = data || {};
     app.innerHTML = screens[v]();
     window.scrollTo(0, 0);
@@ -458,7 +465,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
     layer.innerHTML = '<div class="overlay" role="dialog" aria-label="Scan a horse">' +
       '<div class="bar"><strong>Scan a horse</strong><button class="close" data-act="close-layer">Close</button></div>' +
       '<div class="stage"><video playsinline muted></video><div class="frame"></div></div>' +
-      '<p class="msg" role="status">Starting the camera…</p></div>';
+      '<p class="msg" role="status">Starting the camera…</p>' +
+      '<div class="foot"><button class="btn white" data-act="close-layer">Close scanner</button></div></div>';
     var video = layer.querySelector("video");
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       return scanMsg("This browser can't open the scanner. Close this and use your phone's camera app to scan the code instead.");
@@ -535,8 +543,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
     "howto": function () { go("howto"); },
     "help": function () { go("help"); },
     "back-to-hunt": function () { home(); },
-    "scan": function () { openScanner(); },
-    "zoom": function () { openZoom(); },
+    "scan": function () { guardBack(); openScanner(); },
+    "zoom": function () { guardBack(); openZoom(); },
     "close-layer": function () { closeLayer(); },
     "p-right": function () { handleIndex(S.order[S.found]); },
     "p-wrong": function () { handleIndex(S.order[S.found + 1 < N ? S.found + 1 : 0]); },
@@ -550,6 +558,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
   });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && layer.firstChild) closeLayer();
+  });
+  // The phone's Back button: close the scanner or photo, or step back to the main screen.
+  window.addEventListener("popstate", function () {
+    if (layer.firstChild) { closeLayer(); guardBack(); return; }
+    if (view === "howto" && S && !S.startedAt) return go("signup");
+    if (view === "signup" && S && !S.startedAt && S.id) return go("howto");
+    home();
   });
   document.addEventListener("submit", function (e) {
     var form = e.target, kind = form.getAttribute("data-form");
