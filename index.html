@@ -127,7 +127,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
   var vdata = {};        // data for the current screen
   var db = null;         // Supabase client, when configured
   var syncing = false;
-  var BUILD = "2026-11-26.6";
+  var BUILD = "2026-11-29.1";
   var dbProblem = "";    // why the database client could not start, if it could not
   var lastSync = null;   // result of the most recent report to the database
   var diagResult = "";
@@ -253,7 +253,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
         '<ol class="steps">' +
         '<li><b class="num" aria-hidden="true">1</b><span>The game shows you a picture of one horse. Find that horse in the park.</span></li>' +
         '<li><b class="num" aria-hidden="true">2</b><span>Tap <strong>Scan a horse</strong> and point your phone at the code on it.</span></li>' +
-        '<li><b class="num" aria-hidden="true">3</b><span>Right horse? You get your next one. Wrong horse? It says <strong>' + esc(CFG.notYetTitle || "Not yet") + '</strong>, so remember where it is and keep looking.</span></li>' +
+        '<li><b class="num" aria-hidden="true">3</b><span>Right horse? You get your next one. Wrong horse? It says <strong>' + esc(CFG.notYetTitle || "Not yet") + '</strong>' + (/^not yet$/i.test(CFG.notYetTitle || "Not yet") ? "" : " (not yet)") + ', so remember where it is and keep looking.</span></li>' +
         '<li><b class="num" aria-hidden="true">4</b><span>Find all ' + N + ", then show your finish screen at the tent.</span></li>" +
         "</ol>" +
         '<div class="know"><h2>Good to know</h2><ul>' +
@@ -297,7 +297,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
         title = "Already found";
         body = "You already found <strong>" + esc(H[vdata.idx].name) + "</strong>. Keep looking for your next horse.";
       } else {
-        body = "You scanned <strong>" + esc(H[vdata.idx].name) + "</strong>, but it isn't this horse's turn yet. Remember where it is for later.";
+        // When the headline is a pun such as "Nay", lead the sentence with the plain meaning.
+        body = (/^not yet$/i.test(title) ? "" : "<strong>Not yet.</strong> ") +
+          "You scanned <strong>" + esc(H[vdata.idx].name) + "</strong>, but it isn't this horse's turn yet. Remember where it is for later.";
       }
       return '<section class="screen s-green on-dark">' + ribbon() + '<div class="pad">' + topbar() +
         '<div class="center">' +
