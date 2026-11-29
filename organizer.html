@@ -29,6 +29,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .b.red{background:var(--red);color:#fff;width:100%;min-height:52px;font-size:17px}
 .b.line{background:#fff;color:var(--green);border-color:var(--green);font-weight:600;font-size:14px;padding:0 12px}
 .b.line.armed{background:var(--red);border-color:var(--red);color:#fff}
+.b.line{min-height:40px;padding:0 10px;font-size:13px;white-space:nowrap}
+.b.line.rm{border-color:var(--darkred);color:var(--darkred)}
+.b.line.rm.armed{color:#fff}
+.acts{display:flex;gap:6px}
 .b:disabled{opacity:.75;cursor:default}
 #refresh{min-width:124px}
 main{max-width:1280px;margin:0 auto;padding:26px clamp(16px,3vw,32px) 40px;display:flex;flex-direction:column;gap:24px}
@@ -39,13 +43,14 @@ main{max-width:1280px;margin:0 auto;padding:26px clamp(16px,3vw,32px) 40px;displ
 .tile.hot .l{color:#fff}
 .tile .v{font-family:var(--slab);font-size:38px;line-height:1;font-variant-numeric:tabular-nums}
 .cols{display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start}
-.cols section{flex:1 1 440px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.cols section{flex:1 1 520px;min-width:0;display:flex;flex-direction:column;gap:12px}
 h2{font-family:var(--slab);font-weight:400;font-size:21px}
 .box{overflow-x:auto;border:2px solid var(--tint);border-radius:14px}
 table{width:100%;min-width:440px;border-collapse:collapse}
 th{background:var(--tint);text-align:left;padding:11px 12px;font-size:13px;white-space:nowrap}
-td{padding:10px 12px;border-top:2px solid var(--tint);vertical-align:middle}
-td.n{font-weight:600;min-width:150px}
+td{padding:10px 10px;border-top:2px solid var(--tint);vertical-align:middle}
+th{padding-left:10px;padding-right:10px}
+td.n{font-weight:600;min-width:120px}
 td.t{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 tr.first td{background:#FBF1D6}
 .tag{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;background:var(--red);color:#fff;font-size:11px;font-weight:700;vertical-align:middle}
@@ -84,7 +89,11 @@ tr.first td{background:#FBF1D6}
   var root = document.getElementById("root");
   var tools = document.getElementById("tools");
   var sub = document.getElementById("sub");
-  var rows = [], timer = 0, armed = null, lastError = "", lastLoaded = 0, db = null;
+  var rows = [], timer = 0, armed = null, armedRemove = null, lastError = "", lastLoaded = 0, db = null;
+  function removeBtn(r) {
+    var on = armedRemove === r.id;
+    return '<button class="b line rm' + (on ? " armed" : "") + '" data-remove="' + esc(r.id) + '">' + (on ? "Remove and reset phone?" : "Remove") + "</button>";
+  }
 
   function esc(t) {
     return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) {
@@ -122,13 +131,13 @@ tr.first td{background:#FBF1D6}
       .sort(function (a, b) { return (b.found_count - a.found_count) || (new Date(a.signed_up_at) - new Date(b.signed_up_at)); });
     var now = Date.now();
 
-    var fin = finished.length ? "<table><thead><tr><th scope=\"col\">Place</th><th scope=\"col\">Name</th><th scope=\"col\">Park</th><th scope=\"col\">Time</th><th scope=\"col\">Finished</th></tr></thead><tbody>" +
+    var fin = finished.length ? "<table><thead><tr><th scope=\"col\">Place</th><th scope=\"col\">Name</th><th scope=\"col\">Park</th><th scope=\"col\">Time</th><th scope=\"col\">Finished</th><th scope=\"col\" aria-label=\"Remove\"></th></tr></thead><tbody>" +
       finished.map(function (r, i) {
         var skips = (r.skips || 0) + (r.organizer_skips || 0);
         return '<tr class="' + (i === 0 ? "first" : "") + '"><td class="t">' + ordinal(i + 1) + '</td><td class="n">' + esc(r.first_name) + " " + esc(r.last_name) +
           (skips ? '<span class="tag soft" title="Horses marked found by an organizer">' + skips + " fixed</span>" : "") + "</td><td>" + esc(r.park) +
           '</td><td class="t">' + fmt(playerMs(r)) + (needsCheck(r) ? '<span class="tag" title="The database heard about this finish much later than the phone\'s own time suggests">check</span>' : "") +
-          '</td><td style="white-space:nowrap">' + esc(clock(r.finished_at)) + "</td></tr>";
+          '</td><td style="white-space:nowrap">' + esc(clock(r.finished_at)) + "</td><td>" + removeBtn(r) + "</td></tr>";
       }).join("") + "</tbody></table>" : '<p class="empty">Nobody has finished yet.</p>';
 
     var still = out.length ? "<table><thead><tr><th scope=\"col\">Name</th><th scope=\"col\">Park</th><th scope=\"col\">Found</th><th scope=\"col\">Time so far</th><th scope=\"col\">Help</th></tr></thead><tbody>" +
@@ -136,8 +145,9 @@ tr.first td{background:#FBF1D6}
         var isArmed = armed === r.id;
         return '<tr><td class="n">' + esc(r.first_name) + " " + esc(r.last_name) + "</td><td>" + esc(r.park) + '</td><td style="white-space:nowrap">' + r.found_count + " of " + N +
           '</td><td class="t" style="font-weight:400">' + (r.started_at ? fmt(now - new Date(r.started_at)) : "Not started") + "</td><td>" +
+          '<div class="acts">' +
           (r.started_at ? '<button class="b line' + (isArmed ? " armed" : "") + '" data-fix="' + esc(r.id) + '">' + (isArmed ? "Mark 1 horse found?" : "Fix") + "</button>" : "") +
-          "</td></tr>";
+          removeBtn(r) + "</div></td></tr>";
       }).join("") + "</tbody></table>" : '<p class="empty">Nobody is out on the course.</p>';
 
     root.innerHTML = "<main>" +
@@ -150,7 +160,8 @@ tr.first td{background:#FBF1D6}
       "</div>" +
       '<div class="cols"><section><h2>Finishers, fastest first</h2><div class="box">' + fin + "</div></section>" +
       '<section><h2>Still out on the course</h2><div class="box">' + still + "</div></section></div>" +
-      '<div class="foot"><p>"Fix" marks one more horse as found for a player whose phone or QR code is not working. Their phone picks it up within about 20 seconds.</p>' +
+      '<div class="foot"><p>"Remove" takes a player off the roster and sends their phone back to the sign-up screen the next time it has signal. Use it for test games and duplicates. It cannot be undone.</p>' +
+      '<p>"Fix" marks one more horse as found for a player whose phone or QR code is not working. Their phone picks it up within about 20 seconds.</p>' +
       "<p>Times are each player's own time, the same one shown on their finish screen. The winner is not certain until everyone is in.</p></div>" +
       "</main>";
     sub.textContent = (CFG.eventPlace || "") + (lastLoaded ? ". Updated " + new Date(lastLoaded).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" }) + "." : "");
@@ -175,7 +186,7 @@ tr.first td{background:#FBF1D6}
       document.getElementById("who").textContent = "Signed in as " + (session.user && session.user.email || "organizer");
       loadRows();
       clearInterval(timer);
-      timer = setInterval(function () { if (document.visibilityState === "visible" && !armed) loadRows(); }, 5000);
+      timer = setInterval(function () { if (document.visibilityState === "visible" && !armed && !armedRemove) loadRows(); }, 5000);
     });
   }
 
@@ -221,6 +232,17 @@ tr.first td{background:#FBF1D6}
       armed = null; fix.disabled = true;
       db.rpc("hunt_organizer_skip", { p_id: id }).then(function (res) {
         if (res.error) lastError = "Fix did not go through: " + res.error.message;
+        loadRows();
+      });
+      return;
+    }
+    var rm = e.target.closest ? e.target.closest("[data-remove]") : null;
+    if (rm) {
+      var rid = rm.getAttribute("data-remove");
+      if (armedRemove !== rid) { armedRemove = rid; render(); setTimeout(function () { if (armedRemove === rid) { armedRemove = null; render(); } }, 6000); return; }
+      armedRemove = null; rm.disabled = true;
+      db.rpc("hunt_organizer_remove", { p_id: rid }).then(function (res) {
+        if (res.error) lastError = "Remove did not go through: " + res.error.message;
         loadRows();
       });
       return;

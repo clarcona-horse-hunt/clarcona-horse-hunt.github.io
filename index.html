@@ -127,7 +127,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
   var vdata = {};        // data for the current screen
   var db = null;         // Supabase client, when configured
   var syncing = false;
-  var BUILD = "2026-11-29.3";
+  var BUILD = "2026-11-29.4";
   var dbProblem = "";    // why the database client could not start, if it could not
   var lastSync = null;   // result of the most recent report to the database
   var diagResult = "";
@@ -139,6 +139,21 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
   function save() {
     mem = S;
     try { if (S) localStorage.setItem(KEY, JSON.stringify(S)); else localStorage.removeItem(KEY); } catch (e) { /* private mode: keep in memory */ }
+  }
+
+  // Players erased on this phone that still need taking off the roster (kept until the database confirms).
+  var GONE_KEY = "horsehunt.gone.v1";
+  function goneList() { try { return JSON.parse(localStorage.getItem(GONE_KEY)) || []; } catch (e) { return []; } }
+  function setGone(list) {
+    try { if (list.length) localStorage.setItem(GONE_KEY, JSON.stringify(list)); else localStorage.removeItem(GONE_KEY); } catch (e) { /* ignore */ }
+  }
+  function flushGone() {
+    if (!db) return;
+    goneList().forEach(function (id) {
+      db.rpc("hunt_withdraw", { p_id: id }).then(function (res) {
+        if (!res.error) setGone(goneList().filter(function (x) { return x !== id; }));
+      }, function () { /* try again later */ });
+    });
   }
 
   /* ---------- helpers ---------- */
@@ -234,6 +249,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
         '<div class="field"><label for="last">Last name</label><input id="last" name="last" type="text" autocomplete="family-name" maxlength="40" value="' + esc(d.last) + '"></div>' +
         '<div class="field"><label for="park">Park name</label><input id="park" name="park" type="text" autocomplete="off" maxlength="60" value="' + esc(d.park) + '"></div>' +
         (vdata.error ? '<p class="error" role="alert">' + esc(vdata.error) + "</p>" : "") +
+        (vdata.notice ? '<p class="error" role="status" style="color:var(--green)">' + esc(vdata.notice) + "</p>" : "") +
         '<div class="grow"></div>' +
         '<button class="btn" type="submit">Continue</button>' +
         '<p class="note">Next: how to play. Your timer hasn\'t started yet.</p>' +
@@ -457,6 +473,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
       var clean = function (v) { return String(v).trim().replace(/^[A-Za-z0-9_]+=/, "").replace(/^["']|["']$/g, "").trim(); };
       db = window.supabase.createClient(clean(CFG.supabaseUrl), clean(CFG.supabaseKey), { auth: { persistSession: false, autoRefreshToken: false } });
       sync();
+      flushGone();
     }).catch(function (e) { dbProblem = String(e && e.message || e); /* stays offline; the game still works */ });
   }
   function sync() {
@@ -472,6 +489,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
       lastSync = { at: Date.now(), ok: !res.error, msg: res.error ? (res.error.message || "error") : "saved", status: res.status };
       if (view === "diag") go("diag");
       if (res.error || !res.data) return;
+      if (res.data.removed) {
+        // An organizer removed this player from the roster: start this phone over.
+        var cur = load();
+        if (cur && cur.id === sent.id) { S = null; save(); closeLayer(); go("signup", { notice: "An organizer reset this game. Sign up to play again." }); }
+        return;
+      }
       var serverFound = Number(res.data.found_count);
       S = load();
       if (S && S.id === sent.id && S.startedAt && !S.finishedAt && serverFound > S.found) {
@@ -570,7 +593,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
   }
 
   /* ---------- events ---------- */
-  function resetPlayer() { S = null; save(); go("signup"); }
+  function resetPlayer() {
+    var old = load();
+    if (!PRACTICE && old && old.id) setGone(goneList().concat([old.id]));
+    S = null; save(); flushGone(); go("signup");
+  }
   var actions = {
     "start": function () {
       S = load();
@@ -657,10 +684,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
     for (var i = 0; i < els.length; i++) els[i].textContent = t;
   }, 1000);
   setInterval(function () {
-    if (S && S.startedAt && document.visibilityState === "visible") sync();
+    if (S && document.visibilityState === "visible") sync();
+    if (document.visibilityState === "visible") flushGone();
     if (view === "howto" && S && !S.startedAt && CFG.startNotBefore && !lockedUntil() && app.querySelector(".btn[disabled]")) go("howto");
   }, 20000);
-  window.addEventListener("online", sync);
+  window.addEventListener("online", function () { sync(); flushGone(); });
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState !== "visible") return;
     var fresh = load();
