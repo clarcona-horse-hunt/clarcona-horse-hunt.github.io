@@ -127,7 +127,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
   var vdata = {};        // data for the current screen
   var db = null;         // Supabase client, when configured
   var syncing = false;
-  var BUILD = "2026-11-29.1";
+  var BUILD = "2026-11-29.3";
   var dbProblem = "";    // why the database client could not start, if it could not
   var lastSync = null;   // result of the most recent report to the database
   var diagResult = "";
@@ -253,7 +253,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
         '<ol class="steps">' +
         '<li><b class="num" aria-hidden="true">1</b><span>The game shows you a picture of one horse. Find that horse in the park.</span></li>' +
         '<li><b class="num" aria-hidden="true">2</b><span>Tap <strong>Scan a horse</strong> and point your phone at the code on it.</span></li>' +
-        '<li><b class="num" aria-hidden="true">3</b><span>Right horse? You get your next one. Wrong horse? It says <strong>' + esc(CFG.notYetTitle || "Not yet") + '</strong>' + (/^not yet$/i.test(CFG.notYetTitle || "Not yet") ? "" : " (not yet)") + ', so remember where it is and keep looking.</span></li>' +
+        '<li><b class="num" aria-hidden="true">3</b><span>Right horse? You get your next one. Wrong horse? It says <strong>' + esc(String(CFG.notYetTitle || "Not yet").replace(/[!.]+$/, "")) + '</strong>' + (/^not yet[!.]*$/i.test(CFG.notYetTitle || "Not yet") ? "" : " (not yet)") + ', so remember where it is and keep looking.</span></li>' +
         '<li><b class="num" aria-hidden="true">4</b><span>Find all ' + N + ", then show your finish screen at the tent.</span></li>" +
         "</ol>" +
         '<div class="know"><h2>Good to know</h2><ul>' +
@@ -298,7 +298,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
         body = "You already found <strong>" + esc(H[vdata.idx].name) + "</strong>. Keep looking for your next horse.";
       } else {
         // When the headline is a pun such as "Nay", lead the sentence with the plain meaning.
-        body = (/^not yet$/i.test(title) ? "" : "<strong>Not yet.</strong> ") +
+        body = (/^not yet[!.]*$/i.test(title) ? "" : "<strong>Not yet.</strong> ") +
           "You scanned <strong>" + esc(H[vdata.idx].name) + "</strong>, but it isn't this horse's turn yet. Remember where it is for later.";
       }
       return '<section class="screen s-green on-dark">' + ribbon() + '<div class="pad">' + topbar() +
@@ -343,7 +343,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
         "</div>" +
         '<div><div style="font-size:14px;font-weight:600;margin-bottom:10px">Horses found, in your order</div><div class="chips">' + chips + "</div></div>" +
         '<div class="grow"></div>' +
-        (PRACTICE ? '<button class="btn outline" data-act="p-reset">Practice again</button>' : "") +
+        (PRACTICE ? '<button class="btn outline" data-act="p-reset">Practice again</button>'
+                  : '<button class="textbtn" data-act="help">Need help from an organizer?</button>') +
         "</div></section>";
     },
 
@@ -380,11 +381,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
         "<p>If a code won't scan or your phone is stuck, go to the tent. An organizer can enter their code here.</p>" +
         '<div class="field"><label for="code">Organizer code</label><input id="code" name="code" type="password" inputmode="numeric" autocomplete="off" maxlength="12"></div>' +
         (vdata.error ? '<p class="error" role="alert">' + esc(vdata.error) + "</p>" : "") +
-        '<button class="btn" type="submit" name="do" value="skip">Mark this horse as found</button>' +
+        (S && S.finishedAt ? "" : '<button class="btn" type="submit" name="do" value="skip">Mark this horse as found</button>') +
         '<button class="btn outline" type="submit" name="do" value="reset">Erase this player and start over</button>' +
         '<div class="grow"></div>' +
         '<button class="textbtn" type="button" data-act="diag">Connection check</button>' +
-        '<button class="textbtn" type="button" data-act="back-to-hunt">Back to my hunt</button>' +
+        '<button class="textbtn" type="button" data-act="back-to-hunt">' + (S && S.finishedAt ? "Back to my finish screen" : "Back to my hunt") + '</button>' +
         "</form></section>";
     }
   };

@@ -20,7 +20,7 @@ window.HUNT_CONFIG = {
 
   // The headline when a player scans a horse out of turn. "Nay" was Jennifer's suggestion;
   // the sentence under it starts with "Not yet." Change to "Not yet" for the plain version.
-  notYetTitle: "Nay",
+  notYetTitle: "Nay!",
 
   // Do not edit below this line. The QR codes are tied to these values.
   organizerCodeHash: "d2b90f36595f89839839a06e7289415ab4bba942bc54300f3ea4d59c4f804b55",
